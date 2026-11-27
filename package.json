@@ -1,0 +1,19 @@
+{
+  "name": "vue-todo-server",
+  "version": "1.0.0",
+  "description": "HTTP server for Vue.js To-Do List application",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "keywords": ["vue", "todo", "server", "http"],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "express": "^4.18.2"
+  },
+  "engines": {
+    "node": ">=14.0.0"
+  }
+}
