@@ -3,32 +3,34 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>To-Do Лист</title>
+    <title>Vue To-Do List</title>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
 <body class="bg-gray-100 min-h-screen font-sans">
-    <div class="container mx-auto px-4 py-8 max-w-2xl">
+    <div id="app" class="container mx-auto px-4 py-8 max-w-2xl">
         <!-- Заголовок -->
         <div class="text-center mb-8">
             <h1 class="text-3xl font-bold text-gray-800">
                 <i class="fas fa-tasks mr-2 text-blue-500"></i>
-                Мой To-Do Лист
+                Vue To-Do List
             </h1>
-            <p class="text-gray-600 mt-2">Организуйте ваши задачи эффективно</p>
+            <p class="text-gray-600 mt-2">Организуйте ваши задачи с Vue.js</p>
         </div>
 
         <!-- Форма добавления задачи -->
         <div class="bg-white rounded-lg shadow-md p-6 mb-6">
             <div class="flex gap-3">
                 <input 
+                    v-model="newTask" 
+                    @keyup.enter="addTask"
                     type="text" 
-                    id="taskInput" 
                     placeholder="Что нужно сделать?" 
                     class="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                 >
                 <button 
-                    id="addBtn" 
+                    @click="addTask"
                     class="bg-blue-500 hover:bg-blue-600 text-white px-6 py-2 rounded-lg transition-colors duration-200 flex items-center gap-2"
                 >
                     <i class="fas fa-plus"></i>
@@ -39,17 +41,86 @@
 
         <!-- Счетчик задач -->
         <div class="flex justify-between items-center mb-4 px-2">
-            <span id="taskCount" class="text-sm text-gray-600">Всего задач: 0</span>
+            <span class="text-sm text-gray-600">Всего задач: {{ tasks.length }}</span>
             <div class="flex gap-2">
-                <button id="showAll" class="px-3 py-1 text-sm bg-blue-500 text-white rounded-lg">Все</button>
-                <button id="showActive" class="px-3 py-1 text-sm bg-gray-200 text-gray-700 rounded-lg">Активные</button>
-                <button id="showCompleted" class="px-3 py-1 text-sm bg-gray-200 text-gray-700 rounded-lg">Выполненные</button>
+                <button 
+                    @click="currentFilter = 'all'"
+                    :class="{
+                        'bg-blue-500 text-white': currentFilter === 'all',
+                        'bg-gray-200 text-gray-700': currentFilter !== 'all'
+                    }"
+                    class="px-3 py-1 text-sm rounded-lg transition-colors"
+                >
+                    Все
+                </button>
+                <button 
+                    @click="currentFilter = 'active'"
+                    :class="{
+                        'bg-blue-500 text-white': currentFilter === 'active',
+                        'bg-gray-200 text-gray-700': currentFilter !== 'active'
+                    }"
+                    class="px-3 py-1 text-sm rounded-lg transition-colors"
+                >
+                    Активные
+                </button>
+                <button 
+                    @click="currentFilter = 'completed'"
+                    :class="{
+                        'bg-blue-500 text-white': currentFilter === 'completed',
+                        'bg-gray-200 text-gray-700': currentFilter !== 'completed'
+                    }"
+                    class="px-3 py-1 text-sm rounded-lg transition-colors"
+                >
+                    Выполненные
+                </button>
             </div>
         </div>
 
         <!-- Список задач -->
-        <div id="taskList" class="space-y-3">
-            <!-- Задачи будут добавляться здесь -->
+        <div class="space-y-3">
+            <div 
+                v-for="task in filteredTasks" 
+                :key="task.id"
+                class="bg-white rounded-lg shadow-sm p-4 flex items-center gap-3 transition-all duration-200 hover:shadow-md"
+                :class="{ 'opacity-70': task.completed }"
+            >
+                <button 
+                    @click="toggleTask(task.id)"
+                    class="w-6 h-6 rounded-full border-2 transition-colors duration-200 flex items-center justify-center"
+                    :class="{
+                        'bg-green-500 border-green-500 text-white': task.completed,
+                        'border-gray-300': !task.completed
+                    }"
+                >
+                    <i v-if="task.completed" class="fas fa-check text-xs"></i>
+                </button>
+                <div class="flex-1" :class="{ 'line-through text-gray-500': task.completed, 'text-gray-800': !task.completed }">
+                    {{ task.text }}
+                    <div class="text-xs text-gray-400 mt-1">{{ task.createdAt }}</div>
+                </div>
+                <button 
+                    @click="deleteTask(task.id)"
+                    class="text-red-500 hover:text-red-700 transition-colors duration-200 p-2"
+                    title="Удалить"
+                >
+                    <i class="fas fa-trash"></i>
+                </button>
+            </div>
+
+            <!-- Пустой список сообщение -->
+            <div 
+                v-if="filteredTasks.length === 0"
+                class="text-center py-8 text-gray-500"
+            >
+                <i class="fas fa-clipboard-list text-4xl mb-3 opacity-30"></i>
+                <p>
+                    {{ 
+                        currentFilter === 'all' ? 'Список задач пуст' : 
+                        currentFilter === 'active' ? 'Нет активных задач' : 
+                        'Нет выполненных задач'
+                    }}
+                </p>
+            </div>
         </div>
 
         <!-- Статистика -->
@@ -57,11 +128,11 @@
             <h3 class="text-lg font-semibold text-gray-800 mb-3">Статистика</h3>
             <div class="grid grid-cols-2 gap-4 text-sm">
                 <div class="text-center p-3 bg-green-50 rounded-lg">
-                    <div class="text-2xl font-bold text-green-600" id="completedCount">0</div>
+                    <div class="text-2xl font-bold text-green-600">{{ completedTasksCount }}</div>
                     <div class="text-green-700">Выполнено</div>
                 </div>
                 <div class="text-center p-3 bg-blue-50 rounded-lg">
-                    <div class="text-2xl font-bold text-blue-600" id="activeCount">0</div>
+                    <div class="text-2xl font-bold text-blue-600">{{ activeTasksCount }}</div>
                     <div class="text-blue-700">Активных</div>
                 </div>
             </div>
@@ -69,155 +140,98 @@
     </div>
 
     <script>
-        class TodoApp {
-            constructor() {
-                this.tasks = JSON.parse(localStorage.getItem('tasks')) || [];
-                this.currentFilter = 'all';
-                
-                this.initializeElements();
-                this.bindEvents();
-                this.render();
-            }
+        const { createApp, ref, computed, onMounted } = Vue;
 
-            initializeElements() {
-                this.taskInput = document.getElementById('taskInput');
-                this.addBtn = document.getElementById('addBtn');
-                this.taskList = document.getElementById('taskList');
-                this.taskCount = document.getElementById('taskCount');
-                this.completedCount = document.getElementById('completedCount');
-                this.activeCount = document.getElementById('activeCount');
-                this.showAll = document.getElementById('showAll');
-                this.showActive = document.getElementById('showActive');
-                this.showCompleted = document.getElementById('showCompleted');
-            }
+        createApp({
+            setup() {
+                const tasks = ref([]);
+                const newTask = ref('');
+                const currentFilter = ref('all');
 
-            bindEvents() {
-                this.addBtn.addEventListener('click', () => this.addTask());
-                this.taskInput.addEventListener('keypress', (e) => {
-                    if (e.key === 'Enter') this.addTask();
-                });
-
-                this.showAll.addEventListener('click', () => this.setFilter('all'));
-                this.showActive.addEventListener('click', () => this.setFilter('active'));
-                this.showCompleted.addEventListener('click', () => this.setFilter('completed'));
-            }
-
-            addTask() {
-                const text = this.taskInput.value.trim();
-                if (!text) return;
-
-                const task = {
-                    id: Date.now(),
-                    text: text,
-                    completed: false,
-                    createdAt: new Date().toLocaleString('ru-RU')
+                // Загружаем задачи из localStorage
+                const loadTasks = () => {
+                    const saved = localStorage.getItem('vue-tasks');
+                    if (saved) {
+                        tasks.value = JSON.parse(saved);
+                    }
                 };
 
-                this.tasks.unshift(task);
-                this.taskInput.value = '';
-                this.saveToLocalStorage();
-                this.render();
-            }
+                // Сохраняем задачи в localStorage
+                const saveTasks = () => {
+                    localStorage.setItem('vue-tasks', JSON.stringify(tasks.value));
+                };
 
-            toggleTask(id) {
-                this.tasks = this.tasks.map(task => 
-                    task.id === id ? { ...task, completed: !task.completed } : task
-                );
-                this.saveToLocalStorage();
-                this.render();
-            }
+                // Добавляем новую задачу
+                const addTask = () => {
+                    const text = newTask.value.trim();
+                    if (!text) return;
 
-            deleteTask(id) {
-                this.tasks = this.tasks.filter(task => task.id !== id);
-                this.saveToLocalStorage();
-                this.render();
-            }
+                    const task = {
+                        id: Date.now(),
+                        text: text,
+                        completed: false,
+                        createdAt: new Date().toLocaleString('ru-RU')
+                    };
 
-            setFilter(filter) {
-                this.currentFilter = filter;
-                
-                // Обновляем активные кнопки фильтров
-                [this.showAll, this.showActive, this.showCompleted].forEach(btn => {
-                    btn.classList.remove('bg-blue-500', 'text-white');
-                    btn.classList.add('bg-gray-200', 'text-gray-700');
+                    tasks.value.unshift(task);
+                    newTask.value = '';
+                    saveTasks();
+                };
+
+                // Переключаем статус задачи
+                const toggleTask = (id) => {
+                    const task = tasks.value.find(t => t.id === id);
+                    if (task) {
+                        task.completed = !task.completed;
+                        saveTasks();
+                    }
+                };
+
+                // Удаляем задачу
+                const deleteTask = (id) => {
+                    tasks.value = tasks.value.filter(t => t.id !== id);
+                    saveTasks();
+                };
+
+                // Вычисляем отфильтрованные задачи
+                const filteredTasks = computed(() => {
+                    switch (currentFilter.value) {
+                        case 'active':
+                            return tasks.value.filter(t => !t.completed);
+                        case 'completed':
+                            return tasks.value.filter(t => t.completed);
+                        default:
+                            return tasks.value;
+                    }
                 });
-                
-                const activeBtn = {
-                    'all': this.showAll,
-                    'active': this.showActive,
-                    'completed': this.showCompleted
-                }[filter];
-                
-                activeBtn.classList.remove('bg-gray-200', 'text-gray-700');
-                activeBtn.classList.add('bg-blue-500', 'text-white');
-                
-                this.render();
+
+                // Статистика
+                const completedTasksCount = computed(() => {
+                    return tasks.value.filter(t => t.completed).length;
+                });
+
+                const activeTasksCount = computed(() => {
+                    return tasks.value.length - completedTasksCount.value;
+                });
+
+                // Загружаем задачи при монтировании
+                onMounted(() => {
+                    loadTasks();
+                });
+
+                return {
+                    tasks,
+                    newTask,
+                    currentFilter,
+                    filteredTasks,
+                    completedTasksCount,
+                    activeTasksCount,
+                    addTask,
+                    toggleTask,
+                    deleteTask
+                };
             }
-
-            getFilteredTasks() {
-                switch (this.currentFilter) {
-                    case 'active':
-                        return this.tasks.filter(task => !task.completed);
-                    case 'completed':
-                        return this.tasks.filter(task => task.completed);
-                    default:
-                        return this.tasks;
-                }
-            }
-
-            render() {
-                const filteredTasks = this.getFilteredTasks();
-                
-                this.taskList.innerHTML = filteredTasks.map(task => `
-                    <div class="bg-white rounded-lg shadow-sm p-4 flex items-center gap-3 transition-all duration-200 hover:shadow-md ${task.completed ? 'opacity-70' : ''}">
-                        <button 
-                            onclick="todoApp.toggleTask(${task.id})" 
-                            class="w-6 h-6 rounded-full border-2 ${task.completed ? 'bg-green-500 border-green-500 text-white' : 'border-gray-300'} flex items-center justify-center transition-colors duration-200"
-                        >
-                            ${task.completed ? '<i class="fas fa-check text-xs"></i>' : ''}
-                        </button>
-                        <div class="flex-1 ${task.completed ? 'line-through text-gray-500' : 'text-gray-800'}">
-                            ${task.text}
-                            <div class="text-xs text-gray-400 mt-1">${task.createdAt}</div>
-                        </div>
-                        <button 
-                            onclick="todoApp.deleteTask(${task.id})" 
-                            class="text-red-500 hover:text-red-700 transition-colors duration-200 p-2"
-                            title="Удалить"
-                        >
-                            <i class="fas fa-trash"></i>
-                        </button>
-                    </div>
-                `).join('');
-
-                // Обновляем статистику
-                const completedTasks = this.tasks.filter(task => task.completed).length;
-                const activeTasks = this.tasks.length - completedTasks;
-
-                this.taskCount.textContent = `Всего задач: ${this.tasks.length}`;
-                this.completedCount.textContent = completedTasks;
-                this.activeCount.textContent = activeTasks;
-
-                // Показываем сообщение, если список пуст
-                if (filteredTasks.length === 0) {
-                    this.taskList.innerHTML = `
-                        <div class="text-center py-8 text-gray-500">
-                            <i class="fas fa-clipboard-list text-4xl mb-3 opacity-30"></i>
-                            <p>${this.currentFilter === 'all' ? 'Список задач пуст' : 
-                                this.currentFilter === 'active' ? 'Нет активных задач' : 
-                                'Нет выполненных задач'}</p>
-                        </div>
-                    `;
-                }
-            }
-
-            saveToLocalStorage() {
-                localStorage.setItem('tasks', JSON.stringify(this.tasks));
-            }
-        }
-
-        // Инициализация приложения
-        const todoApp = new TodoApp();
+        }).mount('#app');
     </script>
 </body>
 </html>
